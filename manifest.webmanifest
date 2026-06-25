@@ -1,0 +1,16 @@
+{
+  "name": "Startstreckenrechner",
+  "short_name": "Startstrecke",
+  "description": "Startstrecken-Rechner für Cessna F172N und Diamond DA20",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f6f2",
+  "theme_color": "#f7f6f2",
+  "lang": "de",
+  "icons": [
+    { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any maskable" },
+    { "src": "icon-180.png", "type": "image/png", "sizes": "180x180", "purpose": "any" }
+  ]
+}

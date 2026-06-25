@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0c447c"/>
+  <!-- Startbahn -->
+  <rect x="150" y="120" width="60" height="300" rx="8" fill="#e6f1fb"/>
+  <g stroke="#0c447c" stroke-width="10" stroke-dasharray="26 26">
+    <line x1="180" y1="140" x2="180" y2="400"/>
+  </g>
+  <!-- aufsteigender Pfeil (Start) -->
+  <path d="M300 380 L430 150" fill="none" stroke="#5dcaa5" stroke-width="34" stroke-linecap="round"/>
+  <path d="M430 150 l-58 6 l30 50 z" fill="#5dcaa5"/>
+</svg>

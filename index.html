@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Startstrecke">
+<meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1e1b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Startstreckenrechner</title>
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#ffffff; --surface-2:#f1efe8;
+  --text:#26241f; --text-2:#5f5e5a; --text-3:#888780;
+  --border:#dad8cf; --border-strong:#bdbbb0;
+  --info-bg:#e6f1fb; --info-border:#85b7eb; --info-text:#0c447c;
+  --teal-bg:#e1f5ee; --teal-border:#5dcaa5; --teal-text:#0f6e56;
+  --danger:#a32d2d; --success:#0f6e56; --warn-bg:#faeeda; --warn-border:#ef9f27; --warn-text:#854f0b;
+  --radius:8px; --radius-lg:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1f1e1b; --surface:#2a2925; --surface-2:#33312c;
+    --text:#ede9e0; --text-2:#b4b2a9; --text-3:#888780;
+    --border:#444441; --border-strong:#5f5e5a;
+    --info-bg:#0c447c; --info-border:#378add; --info-text:#b5d4f4;
+    --teal-bg:#085041; --teal-border:#1d9e75; --teal-text:#9fe1cb;
+    --danger:#f09595; --success:#5dcaa5; --warn-bg:#633806; --warn-border:#ba7517; --warn-text:#fac775;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);line-height:1.6;-webkit-text-size-adjust:100%}
+
+/* ---------- Kopf / Umschalter ---------- */
+.topbar{position:sticky;top:0;z-index:10;background:var(--bg);
+  padding:max(env(safe-area-inset-top),12px) 1rem 12px;border-bottom:0.5px solid var(--border);
+  display:flex;flex-direction:column;gap:10px;align-items:center}
+.brand{font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--text-2)}
+.ac-toggle{display:flex;gap:8px;width:100%;max-width:720px}
+.ac-btn{flex:1;padding:11px;font-size:14px;font-weight:500;border:0.5px solid var(--border-strong);
+  border-radius:var(--radius);background:var(--surface);color:var(--text-2);cursor:pointer;
+  transition:all .15s;font-family:inherit;-webkit-appearance:none;appearance:none}
+.ac-btn.active{background:var(--info-bg);border-color:var(--info-border);color:var(--info-text)}
+.ac-btn .sub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px}
+.wrap{max-width:720px;margin:0 auto;padding:1.25rem 1rem}
+.tip{font-size:11px;color:var(--text-3);text-align:center;padding:4px 1rem max(env(safe-area-inset-bottom),16px);line-height:1.5}
+
+/* ---------- C172 ---------- */
+#c172-sec header{margin-bottom:1.5rem}
+#c172-sec h1{font-size:22px;font-weight:500;margin-bottom:4px}
+#c172-sec .sub{font-size:13px;color:var(--text-2)}
+#c172-sec .panel{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1.25rem}
+#c172-sec .section-title{font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px}
+#c172-sec .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+#c172-sec .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+#c172-sec .field{display:flex;flex-direction:column;gap:5px}
+#c172-sec label{font-size:13px;color:var(--text-2)}
+#c172-sec select,#c172-sec input[type=number]{width:100%;padding:9px 11px;font-size:16px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:inherit;-webkit-appearance:none;appearance:none}
+#c172-sec select:focus,#c172-sec input:focus{outline:none;box-shadow:0 0 0 2px var(--info-border)}
+#c172-sec .input-unit{display:flex;gap:6px}
+#c172-sec .input-unit input{flex:1}
+#c172-sec .input-unit select{width:auto;min-width:64px;padding:9px 6px}
+#c172-sec .hint{font-size:11px;color:var(--text-3);margin-top:1px}
+#c172-sec .toggle-row{display:flex;gap:8px;margin-bottom:14px}
+#c172-sec .toggle-btn{flex:1;padding:9px;font-size:13px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text-2);cursor:pointer;transition:all .15s;font-family:inherit;-webkit-appearance:none;appearance:none}
+#c172-sec .toggle-btn.active{background:var(--info-bg);border-color:var(--info-border);color:var(--info-text);font-weight:500}
+#c172-sec .badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:var(--radius);margin-left:5px}
+#c172-sec .badge-short{background:#e1f5ee;color:#0f6e56}
+#c172-sec .badge-norm{background:var(--info-bg);color:var(--info-text)}
+#c172-sec .atmo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+#c172-sec .atmo-card{background:var(--teal-bg);border:0.5px solid var(--teal-border);border-radius:var(--radius);padding:.85rem 1rem}
+#c172-sec .atmo-card .lbl{font-size:12px;color:var(--teal-text);margin-bottom:3px}
+#c172-sec .atmo-card .val{font-size:22px;font-weight:500;color:var(--teal-text)}
+#c172-sec .atmo-card .unit{font-size:13px;font-weight:400;color:var(--teal-text);margin-left:3px}
+#c172-sec .atmo-card .meta{font-size:11px;color:var(--teal-text);opacity:.8;margin-top:2px}
+#c172-sec .results{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#c172-sec .card-main{background:var(--info-bg);border:0.5px solid var(--info-border);border-radius:var(--radius-lg);padding:1rem 1.25rem}
+#c172-sec .card-main .lbl{font-size:12px;color:var(--info-text);margin-bottom:4px}
+#c172-sec .card-main .val{font-size:30px;font-weight:500;color:var(--info-text)}
+#c172-sec .card-main .unit{font-size:14px;font-weight:400;color:var(--info-text);margin-left:3px}
+#c172-sec .korrekturen{margin-top:1rem;background:var(--surface-2);border-radius:var(--radius);padding:.85rem 1rem}
+#c172-sec .korr-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+#c172-sec .korr-lbl{color:var(--text-2)}
+#c172-sec .korr-val{font-weight:500;color:var(--text)}
+#c172-sec .korr-val.pos{color:var(--danger)}
+#c172-sec .korr-val.neg{color:var(--success)}
+#c172-sec .warn{background:var(--warn-bg);border:0.5px solid var(--warn-border);border-radius:var(--radius);padding:.65rem .9rem;font-size:12px;color:var(--warn-text);margin-top:1rem;display:none}
+#c172-sec .note{font-size:11px;color:var(--text-3);margin-top:1rem;line-height:1.5}
+#c172-sec footer{font-size:11px;color:var(--text-3);text-align:center;margin-top:1rem;line-height:1.6}
+
+/* ---------- DA20 ---------- */
+#da20-sec .container{max-width:450px;background:var(--surface);padding:25px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);margin:auto}
+#da20-sec h2{text-align:center;color:var(--text);margin-bottom:20px}
+#da20-sec .calibration-note{font-size:11px;color:var(--text-3);text-align:center;margin-bottom:20px;font-style:italic}
+#da20-sec label{font-weight:bold;margin-top:12px;display:block;color:var(--text-2)}
+#da20-sec input,#da20-sec select{width:100%;padding:10px;margin-top:5px;margin-bottom:15px;border:1px solid var(--border-strong);border-radius:4px;box-sizing:border-box;font-size:16px;background:var(--surface);color:var(--text);font-family:inherit;-webkit-appearance:none;appearance:none}
+#da20-sec input:focus,#da20-sec select:focus{border-color:var(--info-border);outline:none}
+#da20-sec input[readonly]{background-color:var(--surface-2);color:var(--text-3);border-color:var(--border);cursor:not-allowed;font-weight:bold}
+#da20-sec .result-box{background:var(--info-bg);padding:15px;border-radius:6px;text-align:center;margin-top:20px;border-left:5px solid var(--info-border)}
+#da20-sec .result-title{font-size:14px;color:var(--info-text);margin:5px 0}
+#da20-sec .result-value{font-size:26px;font-weight:bold;color:var(--info-text);margin-bottom:10px}
+#da20-sec .hint{font-size:11px;color:var(--text-3);margin-top:5px;margin-bottom:6px}
+
+/* ---------- Handy: einspaltig & große Tippflächen ---------- */
+@media (max-width:560px){
+  .wrap{padding:1rem .8rem}
+  .ac-btn{padding:14px 10px;font-size:15px}
+  #c172-sec .grid2,#c172-sec .grid3{grid-template-columns:1fr;gap:14px}
+  #c172-sec .toggle-row{flex-direction:column}
+  #c172-sec .toggle-btn{padding:13px;font-size:15px}
+  #c172-sec .atmo,#c172-sec .results{grid-template-columns:1fr}
+  #c172-sec label{font-size:15px}
+  #c172-sec input[type=number],#c172-sec select{padding:13px 12px;font-size:16px;min-height:48px}
+  #c172-sec .input-unit select{min-width:78px}
+  #c172-sec .hint{font-size:12px}
+  #da20-sec .container{padding:18px}
+  #da20-sec label{font-size:15px}
+  #da20-sec input,#da20-sec select{padding:13px 12px;font-size:16px;min-height:48px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Startstreckenrechner</div>
+  <div class="ac-toggle">
+    <button id="sel-c172" class="ac-btn active" type="button">Cessna F172N<span class="sub">Reims / F172N</span></button>
+    <button id="sel-da20" class="ac-btn" type="button">Diamond DA20<span class="sub">Katana</span></button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ===================== CESSNA F172N ===================== -->
+<div id="c172-sec">
+<header>
+  <h1>Startstreckenrechner</h1>
+  <p class="sub">Reims / Cessna F172N &middot; Flughandbuch Ausgabe 2, Sept. 1976 / &Auml;nd. 1, Aug. 1977 &middot; Abb. 5-4</p>
+</header>
+
+<div class="panel">
+  <div class="section-title">Startart</div>
+  <div class="toggle-row">
+    <button class="toggle-btn active" id="c172-btn-kurz" type="button">Kurzstart <span class="badge badge-short">Klappen 10&deg;</span></button>
+    <button class="toggle-btn" id="c172-btn-norm" type="button">Normalstart <span class="badge badge-norm">Klappen 0&deg;</span></button>
+  </div>
+
+  <div class="field" id="c172-norm-method-field" style="margin-bottom:4px">
+    <label for="c172-normMethod">Normalstart-Berechnung</label>
+    <select id="c172-normMethod" disabled style="opacity:.5">
+      <option value="smooth" selected>Stufenlos interpoliert</option>
+      <option value="step">Handbuch-Verfahren (stufig)</option>
+    </select>
+    <span class="hint" id="c172-norm-method-hint">Gilt nur f&uuml;r Normalstart (aktuell Kurzstart gew&auml;hlt)</span>
+  </div>
+
+  <div class="section-title">Atmosph&auml;re &amp; Platz</div>
+  <div class="grid3">
+    <div class="field">
+      <label for="c172-elev">Platzh&ouml;he</label>
+      <div class="input-unit">
+        <input type="number" id="c172-elev" value="500" step="10" inputmode="decimal">
+        <select id="c172-elevUnit">
+          <option value="ft" selected>ft</option>
+          <option value="m">m</option>
+        </select>
+      </div>
+      <span class="hint">H&ouml;he des Platzes &uuml;ber NN</span>
+    </div>
+    <div class="field">
+      <label for="c172-qnh">Luftdruck QNH</label>
+      <div class="input-unit">
+        <input type="number" id="c172-qnh" value="1013" step="1" inputmode="decimal">
+        <select id="c172-qnhUnit">
+          <option value="hpa" selected>hPa</option>
+          <option value="inhg">inHg</option>
+        </select>
+      </div>
+      <span class="hint">Standard: 1013 hPa</span>
+    </div>
+    <div class="field">
+      <label for="c172-oat">Au&szlig;entemperatur</label>
+      <div class="input-unit">
+        <input type="number" id="c172-oat" value="15" step="1" inputmode="decimal">
+        <select disabled style="opacity:.6"><option>&deg;C</option></select>
+      </div>
+      <span class="hint">OAT am Platz</span>
+    </div>
+  </div>
+
+  <div class="atmo">
+    <div class="atmo-card">
+      <div class="lbl">Druckh&ouml;he (f&uuml;r Tabelle)</div>
+      <div><span class="val" id="c172-pa-val">&mdash;</span><span class="unit">ft</span></div>
+      <div class="meta" id="c172-pa-meta"></div>
+    </div>
+    <div class="atmo-card">
+      <div class="lbl">Dichteh&ouml;he (Info)</div>
+      <div><span class="val" id="c172-da-val">&mdash;</span><span class="unit">ft</span></div>
+      <div class="meta" id="c172-da-meta"></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="section-title">Flugzeug &amp; Bahn</div>
+  <div class="grid2">
+    <div class="field">
+      <label for="c172-gewicht">Abfluggewicht (kp)</label>
+      <input type="number" id="c172-gewicht" value="1000" min="862" max="1043" step="1" inputmode="decimal">
+      <span class="hint">Max. 1043 kp &middot; Min. 862 kp</span>
+    </div>
+    <div class="field">
+      <label for="c172-bahn">Bahnoberfl&auml;che</label>
+      <select id="c172-bahn">
+        <option value="0">Befestigte Bahn (Asphalt)</option>
+        <option value="1">Graspiste (trocken)</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="field">
+      <label for="c172-hoehe3000">Gemisch &uuml;ber 3000 ft</label>
+      <select id="c172-hoehe3000">
+        <option value="0">Nein / unter 3000 ft</option>
+        <option value="1">Ja, arm eingestellt</option>
+      </select>
+    </div>
+    <div class="field"></div>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Wind &amp; Startbahn</div>
+  <div class="grid3">
+    <div class="field">
+      <label for="c172-windDir">Windrichtung (&deg;)</label>
+      <input type="number" id="c172-windDir" value="270" min="0" max="360" step="1" inputmode="decimal">
+      <span class="hint">Woher der Wind kommt</span>
+    </div>
+    <div class="field">
+      <label for="c172-windSpd">Windgeschwindigkeit (kn)</label>
+      <input type="number" id="c172-windSpd" value="0" min="0" max="60" step="0.5" inputmode="decimal">
+      <span class="hint">Beliebige Werte m&ouml;glich</span>
+    </div>
+    <div class="field">
+      <label for="c172-rwyHdg">Startbahnrichtung (&deg;)</label>
+      <input type="number" id="c172-rwyHdg" value="270" min="0" max="360" step="1" inputmode="decimal">
+      <span class="hint">z.&nbsp;B. RWY 27 = 270&deg;</span>
+    </div>
+  </div>
+
+  <div class="atmo">
+    <div class="atmo-card">
+      <div class="lbl" id="c172-lk-lbl">L&auml;ngskomponente</div>
+      <div><span class="val" id="c172-lk-val">&mdash;</span><span class="unit">kn</span></div>
+      <div class="meta" id="c172-lk-meta">flie&szlig;t in die Startstrecke ein</div>
+    </div>
+    <div class="atmo-card">
+      <div class="lbl">Seitenwind (Info)</div>
+      <div><span class="val" id="c172-cw-val">&mdash;</span><span class="unit">kn</span></div>
+      <div class="meta" id="c172-cw-meta"></div>
+    </div>
+  </div>
+
+  <div id="c172-warn-rwind" class="warn">&#9888; R&uuml;ckenwind erh&ouml;ht die Startstrecke erheblich (+10 % je 2 kn). Besondere Vorsicht walten lassen.</div>
+  <div id="c172-warn-xwind" class="warn">&#9888; Seitenwind &uuml;ber 15 kn &ndash; das ist die h&ouml;chste vom Hersteller nachgewiesene Seitenwindgeschwindigkeit f&uuml;r den Start.</div>
+  <div id="c172-warn-gewicht" class="warn">&#9888; Eingegebenes Gewicht liegt au&szlig;erhalb des Handbuchbereichs (862&ndash;1043 kp). Wert wird begrenzt.</div>
+  <div id="c172-warn-pa" class="warn">&#9888; Berechnete Druckh&ouml;he liegt au&szlig;erhalb des Tabellenbereichs (NN&ndash;8000 ft). Wert wird begrenzt.</div>
+  <div id="c172-warn-oat" class="warn">&#9888; Temperatur liegt au&szlig;erhalb des Tabellenbereichs (0&ndash;40 &deg;C). Wert wird begrenzt.</div>
+</div>
+
+<div class="panel">
+  <div class="section-title">Ergebnis</div>
+  <div class="results">
+    <div class="card-main">
+      <div class="lbl">Startlauf</div>
+      <div><span class="val" id="c172-r-lauf">&mdash;</span><span class="unit">m</span></div>
+    </div>
+    <div class="card-main">
+      <div class="lbl">Gesamtstrecke &uuml;ber 15 m Hindernis</div>
+      <div><span class="val" id="c172-r-hind">&mdash;</span><span class="unit">m</span></div>
+    </div>
+  </div>
+
+  <div class="korrekturen">
+    <div class="korr-row"><span class="korr-lbl">Tabellenwert Startlauf</span><span class="korr-val" id="c172-k-base-lauf">&mdash;</span></div>
+    <div class="korr-row"><span class="korr-lbl">Tabellenwert &uuml;ber 15 m Hindernis</span><span class="korr-val" id="c172-k-base-hind">&mdash;</span></div>
+    <div class="korr-row" id="c172-k-wind-row" style="display:none"><span class="korr-lbl" id="c172-k-wind-lbl">Windkorrektur</span><span class="korr-val" id="c172-k-wind">&mdash;</span></div>
+    <div class="korr-row" id="c172-k-gras-row" style="display:none"><span class="korr-lbl">Graspiste +15 %</span><span class="korr-val pos" id="c172-k-gras">&mdash;</span></div>
+  </div>
+
+  <p class="note" id="c172-note-text"></p>
+</div>
+
+<footer>
+  Druckh&ouml;he = Platzh&ouml;he + (1013,25 &minus; QNH) &times; 30 ft/hPa &nbsp;&middot;&nbsp; Dichteh&ouml;he = Druckh&ouml;he + 120 &times; (OAT &minus; ISA-Temp).<br>
+  Tabellensuche erfolgt mit Druckh&ouml;he &amp; tats&auml;chlicher Temperatur (Dichteeffekt ist in der Tabelle enthalten).<br>
+  Anmerkung 5 (Handbuch): Zusch&auml;ge f&uuml;r feuchte Grasbahn, aufgeweichten Untergrund oder Schnee gem. LBA-Flugsicherheitsmitteilung 3/75 ber&uuml;cksichtigen.<br>
+  Alle Angaben ohne Gew&auml;hr &middot; Im Zweifel gilt stets das Original-Flughandbuch.
+</footer>
+</div>
+
+<!-- ===================== DIAMOND DA20 ===================== -->
+<div id="da20-sec" style="display:none">
+  <div class="container">
+    <h2>DA20 Takeoff Calculator</h2>
+    <div class="calibration-note">Version 2.1 &ndash; Inklusive automatischer QNH-Druckh&ouml;henberechnung</div>
+
+    <label for="da20-elevation">Flugplatzh&ouml;he / Elevation (ft)</label>
+    <input type="number" id="da20-elevation" value="1220" inputmode="decimal">
+
+    <label for="da20-qnh">Aktuelles QNH (hPa)</label>
+    <input type="number" id="da20-qnh" value="1031" inputmode="decimal">
+
+    <label for="da20-pa">Druckh&ouml;he / Pressure Altitude (ft) [Automatisch]</label>
+    <input type="number" id="da20-pa" readonly>
+
+    <label for="da20-oat">Au&szlig;entemperatur (&deg;C)</label>
+    <input type="number" id="da20-oat" value="15" inputmode="decimal">
+
+    <label for="da20-weight">Flugmasse (kg)</label>
+    <input type="number" id="da20-weight" value="675" inputmode="decimal">
+
+    <label for="da20-wind">Windkomponente (kts)</label>
+    <input type="number" id="da20-wind" value="10" inputmode="decimal">
+    <div class="hint">Gegenwind = positive Zahl | R&uuml;ckenwind = negative Zahl (z.B. -5)</div>
+
+    <label for="da20-surface">Pistenbeschaffenheit</label>
+    <select id="da20-surface">
+      <option value="1.0">Hartbelag (Asphalt / Beton)</option>
+      <option value="1.10">Gras trocken, kurz (bis 5cm) [+10%]</option>
+      <option value="1.15">Gras trocken (5 bis 10cm) [+15%]</option>
+      <option value="1.25">Gras trocken, lang (&gt;10cm) [+25%]</option>
+      <option value="1.40">Gras nass &amp; weich (&gt;10cm) [+40%]</option>
+    </select>
+
+    <div class="result-box">
+      <div class="result-title">Berechnete Rollstrecke:</div>
+      <div class="result-value"><span id="da20-roll">0</span> m</div>
+
+      <div class="result-title">Startstrecke &uuml;ber 15m Hindernis:</div>
+      <div class="result-value" style="color:var(--danger)"><span id="da20-dist">0</span> m</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /.wrap -->
+
+<div class="tip">iPhone / iPad: in <b>Safari</b> &ouml;ffnen &rarr; Teilen-Symbol &rarr; &bdquo;Zum Home-Bildschirm&ldquo; &mdash; dann l&auml;uft es wie eine App, auch offline.</div>
+
+<script>
+/* ====================== CESSNA F172N ======================
+   Logik 1:1 aus dem Original – nur Element-IDs mit Präfix
+   "c172-" eindeutig gemacht (Helfer $).                      */
+(function(){
+  const SEC = document.getElementById('c172-sec');
+  const $ = id => document.getElementById('c172-'+id);
+
+  const DATA = {
+    heights: [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000],
+    temps: [0, 10, 20, 30, 40],
+    weights: [1043, 953, 862],
+    lauf: {
+      1043: { 0:[219,241,264,290,319,351,386,427,472], 10:[236,259,283,312,343,378,416,460,511], 20:[255,279,305,335,369,407,450,497,550], 30:[273,299,328,361,396,437,483,535,593], 40:[293,320,352,387,427,469,520,576,639] },
+      953:  { 0:[178,195,213,235,256,283,312,344,379], 10:[192,210,230,253,277,305,335,370,410], 20:[207,226,247,271,299,328,361,399,442], 30:[221,242,265,291,320,352,389,430,475], 40:[238,259,285,312,344,378,418,462,512] },
+      862:  { 0:[143,157,171,187,204,226,247,273,300], 10:[154,168,184,201,221,242,267,294,325], 20:[165,180,197,216,238,261,287,315,349], 30:[177,194,212,232,255,280,308,340,375], 40:[189,207,227,248,273,300,330,364,402] }
+    },
+    hind: {
+      1043: { 0:[396,433,474,521,573,632,703,782,875], 10:[424,465,509,559,617,683,757,844,948], 20:[454,497,546,600,663,735,817,914,1029], 30:[485,532,584,645,712,791,882,989,1119], 40:[518,568,626,690,765,852,953,1071,1216] },
+      953:  { 0:[326,355,387,424,465,512,564,625,693], 10:[347,379,415,454,500,550,607,674,750], 20:[372,405,443,486,535,590,652,725,809], 30:[396,433,474,521,573,632,701,780,873], 40:[424,463,507,558,614,680,754,840,942] },
+      862:  { 0:[264,287,312,340,372,408,448,494,546], 10:[280,306,334,364,398,437,480,530,587], 20:[300,326,357,389,427,468,515,568,629], 30:[319,347,379,416,456,500,552,610,677], 40:[340,370,405,443,486,535,591,654,727] }
+    }
+  };
+
+  let startArt = 'kurz';
+  function setStart(art){
+    startArt = art;
+    $('btn-kurz').classList.toggle('active', art==='kurz');
+    $('btn-norm').classList.toggle('active', art==='norm');
+    const sel = $('normMethod');
+    const hint = $('norm-method-hint');
+    if(art==='norm'){
+      sel.disabled = false; sel.style.opacity = '1';
+      hint.textContent = 'Stufenlos: ohne Sprünge · Stufig: exaktes Handbuch-Verfahren';
+    } else {
+      sel.disabled = true; sel.style.opacity = '.5';
+      hint.textContent = 'Gilt nur für Normalstart (aktuell Kurzstart gewählt)';
+    }
+    calc();
+  }
+
+  function lerp(a,b,t){return a+(b-a)*t}
+
+  function snapUp(val, grid){
+    for(let i=0;i<grid.length;i++){ if(grid[i]>=val) return grid[i]; }
+    return grid[grid.length-1];
+  }
+
+  function shiftUp(val, grid){
+    const maxV = grid[grid.length-1];
+    if(val>=maxV) return maxV;
+    if(val<grid[0]) return Math.min(val+(grid[1]-grid[0]), maxV);
+    for(let i=0;i<grid.length-1;i++){
+      if(val>=grid[i] && val<=grid[i+1]){
+        return Math.min(val + (grid[i+1]-grid[i]), maxV);
+      }
+    }
+    return maxV;
+  }
+
+  function tableValue(table, w, hSel, tSel){
+    const H = DATA.heights, T = DATA.temps, W = DATA.weights;
+    let hIdx = 0;
+    for(let i=0;i<H.length-1;i++){ if(hSel>=H[i]&&hSel<=H[i+1]){hIdx=i;break;} }
+    if(hSel>=H[H.length-1]) hIdx=H.length-2;
+    const hFrac = (H[hIdx+1]===H[hIdx])?0:(hSel-H[hIdx])/(H[hIdx+1]-H[hIdx]);
+    let tIdx = 0;
+    for(let i=0;i<T.length-1;i++){ if(tSel>=T[i]&&tSel<=T[i+1]){tIdx=i;break;} }
+    if(tSel>=T[T.length-1]) tIdx=T.length-2;
+    const tFrac = (T[tIdx+1]===T[tIdx])?0:(tSel-T[tIdx])/(T[tIdx+1]-T[tIdx]);
+
+    function atWeight(wKey){
+      const r0 = table[wKey][T[tIdx]];
+      const r1 = table[wKey][T[tIdx+1]];
+      const v0 = lerp(r0[hIdx], r0[hIdx+1], hFrac);
+      const v1 = lerp(r1[hIdx], r1[hIdx+1], hFrac);
+      return lerp(v0, v1, tFrac);
+    }
+    const Ws = [...W].sort((a,b)=>b-a);
+    let w0, w1;
+    if(w>=Ws[0]){w0=w1=Ws[0];}
+    else if(w<=Ws[Ws.length-1]){w0=w1=Ws[Ws.length-1];}
+    else{ for(let i=0;i<Ws.length-1;i++){ if(w<=Ws[i]&&w>=Ws[i+1]){w0=Ws[i+1];w1=Ws[i];break;} } }
+    const wFrac = (w0===w1)?0:(w-w0)/(w1-w0);
+    return lerp(atWeight(w0), atWeight(w1), wFrac);
+  }
+
+  function calc(){
+    let elev = parseFloat($('elev').value)||0;
+    const elevUnit = $('elevUnit').value;
+    const elevFt = elevUnit==='m' ? elev/0.3048 : elev;
+
+    let qnh = parseFloat($('qnh').value)||1013;
+    const qnhUnit = $('qnhUnit').value;
+    let qnhHpa = qnhUnit==='inhg' ? qnh*33.8639 : qnh;
+
+    const oat = parseFloat($('oat').value);
+    const oatVal = isNaN(oat) ? 15 : oat;
+
+    const pa = elevFt + (1013.25 - qnhHpa) * 30;
+    const isaTemp = 15 - 2 * (pa/1000);
+    const da = pa + 120 * (oatVal - isaTemp);
+
+    $('pa-val').textContent = Math.round(pa).toLocaleString('de-DE');
+    $('da-val').textContent = Math.round(da).toLocaleString('de-DE');
+    $('pa-meta').textContent = 'QNH ' + Math.round(qnhHpa) + ' hPa';
+    $('da-meta').textContent = 'ISA-Temp ' + Math.round(isaTemp) + ' °C';
+
+    let g = parseFloat($('gewicht').value)||1000;
+    const gras = parseInt($('bahn').value);
+
+    const windDir = parseFloat($('windDir').value);
+    const windSpd = parseFloat($('windSpd').value)||0;
+    const rwyHdg  = parseFloat($('rwyHdg').value);
+    let theta = ((((isNaN(windDir)?0:windDir) - (isNaN(rwyHdg)?0:rwyHdg)) % 360) + 540) % 360 - 180;
+    const thetaRad = theta * Math.PI / 180;
+    const headwind = windSpd * Math.cos(thetaRad);
+    const crosswind = windSpd * Math.sin(thetaRad);
+    const wind = headwind;
+
+    const lkVal = $('lk-val');
+    const lkLbl = $('lk-lbl');
+    const lkMeta = $('lk-meta');
+    if(Math.abs(headwind) < 0.05){
+      lkVal.textContent = '0';
+      lkLbl.textContent = 'Längskomponente';
+      lkMeta.textContent = 'Windstille längs der Bahn';
+    } else if(headwind > 0){
+      lkVal.textContent = headwind.toFixed(1).replace('.', ',');
+      lkLbl.textContent = 'Gegenwind (Längskomp.)';
+      lkMeta.textContent = 'verkürzt die Startstrecke';
+    } else {
+      lkVal.textContent = Math.abs(headwind).toFixed(1).replace('.', ',');
+      lkLbl.textContent = 'Rückenwind (Längskomp.)';
+      lkMeta.textContent = 'verlängert die Startstrecke';
+    }
+    const cwAbs = Math.abs(crosswind);
+    $('cw-val').textContent = cwAbs.toFixed(1).replace('.', ',');
+    $('cw-meta').textContent = cwAbs < 0.05 ? 'kein Seitenwind'
+      : (crosswind > 0 ? 'von rechts' : 'von links') + ' · max. 15 kn nachgewiesen';
+
+    $('warn-gewicht').style.display = (g<862||g>1043)?'block':'none';
+    $('warn-rwind').style.display = wind<-0.05?'block':'none';
+    $('warn-xwind').style.display = cwAbs>15?'block':'none';
+    $('warn-pa').style.display = (pa<0||pa>8000)?'block':'none';
+    $('warn-oat').style.display = (oatVal<0||oatVal>40)?'block':'none';
+
+    g = Math.max(862, Math.min(1043, g));
+    const paLookup = Math.max(0, Math.min(8000, pa));
+    const oatLookup = Math.max(0, Math.min(40, oatVal));
+
+    let baseLauf, baseHind;
+    if(startArt==='norm'){
+      const method = $('normMethod').value;
+      if(method==='step'){
+        const gN   = snapUp(g, [862,953,1043]);
+        const paN  = snapUp(paLookup, DATA.heights);
+        const oatN = snapUp(oatLookup, DATA.temps);
+        baseLauf = tableValue(DATA.lauf, gN, paN, oatN);
+        baseHind = tableValue(DATA.hind, gN, paN, oatN);
+      } else {
+        const gS   = shiftUp(g, [862,953,1043]);
+        const paS  = shiftUp(paLookup, DATA.heights);
+        const oatS = shiftUp(oatLookup, DATA.temps);
+        baseLauf = tableValue(DATA.lauf, gS, paS, oatS);
+        baseHind = tableValue(DATA.hind, gS, paS, oatS);
+      }
+    } else {
+      baseLauf = tableValue(DATA.lauf, g, paLookup, oatLookup);
+      baseHind = tableValue(DATA.hind, g, paLookup, oatLookup);
+    }
+
+    let finalLauf = baseLauf, finalHind = baseHind;
+
+    let windPct=0, windLauf=0, windHind=0;
+    if(Math.abs(wind) >= 0.05){
+      windPct = wind>0 ? -(wind/9)*10 : (Math.abs(wind)/2)*10;
+      windPct = Math.max(-90, Math.min(200, windPct));
+      windLauf = baseLauf*windPct/100; windHind = baseHind*windPct/100;
+      finalLauf += windLauf; finalHind += windHind;
+    }
+    let grasLauf=0, grasHind=0;
+    if(gras){
+      grasLauf = finalLauf*0.15; grasHind = finalHind*0.15;
+      finalLauf += grasLauf; finalHind += grasHind;
+    }
+
+    $('r-lauf').textContent = Math.round(finalLauf);
+    $('r-hind').textContent = Math.round(finalHind);
+    $('k-base-lauf').textContent = Math.round(baseLauf)+' m';
+    $('k-base-hind').textContent = Math.round(baseHind)+' m';
+
+    const kr = $('k-wind-row');
+    if(Math.abs(wind) >= 0.05){
+      kr.style.display='flex';
+      const abs = Math.abs(Math.round(windPct));
+      const wkn = Math.abs(wind).toFixed(1).replace('.', ',');
+      $('k-wind-lbl').textContent = wind>0?('Gegenwind '+wkn+' kn (−'+abs+' %)'):('Rückenwind '+wkn+' kn (+'+abs+' %)');
+      $('k-wind').textContent = (windPct<0?'−':'+')+Math.round(Math.abs(windLauf))+' / '+Math.round(Math.abs(windHind))+' m';
+      $('k-wind').className = 'korr-val '+(windPct<0?'neg':'pos');
+    } else kr.style.display='none';
+
+    const gr = $('k-gras-row');
+    if(gras){
+      gr.style.display='flex';
+      $('k-gras').textContent = '+'+Math.round(grasLauf)+' / '+Math.round(grasHind)+' m';
+    } else gr.style.display='none';
+
+    let normNote = '';
+    if(startArt==='norm'){
+      const m = $('normMethod').value;
+      normNote = m==='step'
+        ? 'Normalstart (stufig): Werte beim nächsthöheren Gewichts-, Temperatur- und Höhenwert abgelesen (exaktes Handbuch-Verfahren).'
+        : 'Normalstart (stufenlos): jede Achse um ein Tabellenintervall nach oben verschoben und interpoliert – konservativ, ohne Sprünge.';
+    }
+    $('note-text').textContent = startArt==='kurz'
+      ? 'Kurzstart: Vollgas-Standlauf vor Lösen der Bremse · Klappen 10° · max. Drehzahl · Gemisch über 3000 ft arm · Werte für befestigte, ebene, trockene Bahn bei Windstille.'
+      : normNote + ' Klappen eingefahren · befestigte, ebene, trockene Bahn.';
+  }
+
+  $('btn-kurz').addEventListener('click', ()=>setStart('kurz'));
+  $('btn-norm').addEventListener('click', ()=>setStart('norm'));
+  SEC.querySelectorAll('input,select').forEach(el=>{
+    el.addEventListener('input', calc);
+    el.addEventListener('change', calc);
+  });
+  calc();
+})();
+
+/* ====================== DIAMOND DA20 ======================
+   Logik 1:1 aus dem Original – IDs mit Präfix "da20-".      */
+(function(){
+  const SEC = document.getElementById('da20-sec');
+  const $ = id => document.getElementById('da20-'+id);
+
+  function calculate() {
+    let elevation = parseFloat($('elevation').value) || 0;
+    let qnh = parseFloat($('qnh').value) || 1013;
+
+    let pa = elevation - ((qnh - 1013) * 30);
+    $('pa').value = Math.round(pa);
+
+    let oat = parseFloat($('oat').value) || 0;
+    let weight = parseFloat($('weight').value) || 0;
+    let wind = parseFloat($('wind').value) || 0;
+    let surface = parseFloat($('surface').value) || 1.0;
+
+    let isa = 15 - (pa / 1000) * 1.98;
+    let da = pa + 120 * (oat - isa);
+
+    let f_da = Math.exp(0.000093 * da);
+    let f_weight = 1 - 0.00162 * (725 - weight);
+
+    let f_wind = 1;
+    if (wind >= 0) {
+      f_wind = 1 - (0.0255 * wind);
+    } else {
+      f_wind = 1 + (0.0294 * Math.abs(wind));
+    }
+
+    let f_total = f_da * f_weight * f_wind;
+
+    let rollResult = 340 * f_total * surface;
+    let distResult = 470 * f_total * surface;
+
+    $('roll').innerText = Math.max(0, Math.round(rollResult));
+    $('dist').innerText = Math.max(0, Math.round(distResult));
+  }
+
+  SEC.querySelectorAll('input,select').forEach(el=>{
+    el.addEventListener('input', calculate);
+    el.addEventListener('change', calculate);
+  });
+  calculate();
+})();
+
+/* ====================== Umschalter ====================== */
+(function(){
+  const secC = document.getElementById('c172-sec');
+  const secD = document.getElementById('da20-sec');
+  const btnC = document.getElementById('sel-c172');
+  const btnD = document.getElementById('sel-da20');
+
+  function show(ac){
+    ac = (ac==='da20') ? 'da20' : 'c172';
+    secC.style.display = (ac==='c172') ? '' : 'none';
+    secD.style.display = (ac==='da20') ? '' : 'none';
+    btnC.classList.toggle('active', ac==='c172');
+    btnD.classList.toggle('active', ac==='da20');
+    try{ localStorage.setItem('startstrecke-ac', ac); }catch(e){}
+    window.scrollTo(0,0);
+  }
+
+  btnC.addEventListener('click', ()=>show('c172'));
+  btnD.addEventListener('click', ()=>show('da20'));
+
+  let saved = 'c172';
+  try{ saved = localStorage.getItem('startstrecke-ac') || 'c172'; }catch(e){}
+  show(saved);
+})();
+
+/* ====================== Offline-Technik ======================
+   Registriert einen Service Worker, damit die App nach dem
+   ersten Laden auch ohne Internet (im Cockpit) funktioniert.   */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
